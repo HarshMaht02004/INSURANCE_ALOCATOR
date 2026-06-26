@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Coverage Map — Protection Score & Insurance Allocation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   DESIGN TOKENS
+   ============================================================ */
+:root {
+  --cream:        #F0EDE3;
+  --cream-warm:   #E8E4D8;
+  --cream-card:   #FAFAF7;
+  --cream-border: #C8C3B0;
+  --ink:          #0F0F0E;
+  --ink-mid:      #1E1E1C;
+  --ink-soft:     #3D3D39;
+  --ink-faint:    #7A7A74;
+  --green:        #2A5C42;
+  --green-mid:    #3A7A5A;
+  --green-light:  #4FAF7A;
+  --green-pale:   #E4F0EB;
+  --green-glow:   rgba(42,92,66,0.12);
+  --amber:        #B87828;
+  --white:        #FFFFFF;
+  --card-shadow:  3px 3px 0 #0F0F0E;
+  --card-shadow-lg: 5px 5px 0 #0F0F0E;
+  --font-display: 'DM Serif Display', Georgia, serif;
+  --font-body:    'DM Sans', sans-serif;
+  --font-mono:    'DM Mono', monospace;
+  --ease:         cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out:     cubic-bezier(0.0, 0, 0.2, 1);
+}
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+html, body {
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--font-body);
+  width: 100%; min-height: 100vh; overflow-x: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}
+::selection { background: var(--green); color: var(--white); }
+a { color: inherit; text-decoration: none; }
+button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+button:focus-visible, a:focus-visible, input:focus-visible {
+  outline: 2px solid var(--green); outline-offset: 3px; border-radius: 4px;
+}
+
+/* ============================================================
+   NAVIGATION
+   ============================================================ */
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(240,237,227,0.92);
+  backdrop-filter: blur(14px) saturate(1.4);
+  border-bottom: 1.5px solid var(--cream-border);
+  transition: background 0.3s, box-shadow 0.3s;
+}
+.nav.scrolled {
+  background: rgba(240,237,227,0.98);
+  box-shadow: 0 2px 24px rgba(15,15,14,0.08);
+}
+.nav-inner {
+  max-width: 1240px; margin: 0 auto;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 48px; height: 68px;
+}
+.nav-brand { display: flex; align-items: center; gap: 12px; }
+.nav-logo-mark {
+  width: 34px; height: 34px;
+  background: var(--green); border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px; color: var(--white);
+  box-shadow: 2px 2px 0 rgba(0,0,0,0.3);
+}
+.nav-wordmark {
+  font-family: var(--font-mono); font-size: 13px; font-weight: 500;
+  letter-spacing: 0.01em; color: var(--ink);
+}
+.nav-divider { width: 1px; height: 18px; background: var(--cream-border); }
+.nav-tagline { font-family: var(--font-mono); font-size: 10px; color: var(--ink-faint); letter-spacing: 0.06em; text-transform: uppercase; }
+.nav-links { display: flex; gap: 4px; }
+.nav-links a {
+  font-size: 0.875rem; font-weight: 500; padding: 7px 14px;
+  color: var(--ink-soft); border-radius: 6px;
+  transition: color 0.15s, background 0.15s;
+}
+.nav-links a:hover { color: var(--ink); background: var(--cream-warm); }
+.nav-cta {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--green); color: var(--white);
+  font-weight: 600; font-size: 0.875rem; padding: 10px 22px;
+  border-radius: 8px; border: 1.5px solid var(--ink);
+  box-shadow: var(--card-shadow);
+  transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease);
+}
+.nav-cta:hover { transform: translate(-1px,-1px); box-shadow: var(--card-shadow-lg); }
+.nav-cta:active { transform: translate(1px,1px); box-shadow: 1px 1px 0 var(--ink); }
+@media (max-width: 900px) { .nav-links, .nav-divider, .nav-tagline { display: none; } .nav-inner { padding: 0 24px; } }
+
+/* ============================================================
+   HERO — full-viewport immersive
+   ============================================================ */
+.hero {
+  min-height: 100svh;
+  display: flex; flex-direction: column; justify-content: center;
+  padding: 100px 48px 80px;
+  position: relative; overflow: hidden;
+  background: var(--cream);
+}
+
+/* Subtle grid texture */
+.hero::before {
+  content: '';
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(var(--cream-border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--cream-border) 1px, transparent 1px);
+  background-size: 60px 60px;
+  opacity: 0.28;
+  pointer-events: none;
+}
+/* Radial spotlight from top-left */
+.hero::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse 70% 60% at 30% 40%, rgba(42,92,66,0.07) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.hero-inner {
+  max-width: 1360px; margin: 0 auto; width: 100%;
+  position: relative; z-index: 2;
+  display: grid; grid-template-columns: 1fr 620px; gap: 70px; align-items: center;
+}
+
+/* LEFT col */
+.hero-copy {}
+.hero-kicker {
+  display: inline-flex; align-items: center; gap: 10px;
+  margin-bottom: 28px;
+  font-family: var(--font-mono); font-size: 11px; font-weight: 500;
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--green);
+}
+.hero-kicker-line { width: 28px; height: 1.5px; background: var(--green); }
+.hero-h1 {
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 5.5vw, 5rem);
+  line-height: 1.04; letter-spacing: -0.02em;
+  color: var(--ink); margin-bottom: 28px;
+}
+.hero-h1 em { font-style: italic; color: var(--green); }
+.hero-sub {
+  font-size: clamp(1rem, 1.4vw, 1.15rem);
+  line-height: 1.7; color: var(--ink-soft);
+  max-width: 480px; margin-bottom: 48px;
+}
+
+.hero-actions { display: flex; gap: 14px; align-items: center; margin-bottom: 56px; flex-wrap: wrap; }
+.btn-hero-primary {
+  display: inline-flex; align-items: center; gap: 10px;
+  background: var(--ink); color: var(--white);
+  font-weight: 700; font-size: 0.96rem; padding: 16px 32px;
+  border-radius: 10px; border: 1.5px solid var(--ink);
+  box-shadow: var(--card-shadow-lg);
+  letter-spacing: -0.01em;
+  transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease), background 0.2s;
+}
+.btn-hero-primary:hover { transform: translate(-2px,-2px); box-shadow: 7px 7px 0 var(--green); background: var(--green); }
+.btn-hero-primary:active { transform: translate(1px,1px); box-shadow: 2px 2px 0 var(--ink); }
+.btn-hero-ghost {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-weight: 500; font-size: 0.9rem; color: var(--ink-soft);
+  padding: 14px 0; border-bottom: 1.5px solid currentColor;
+  transition: color 0.15s;
+}
+.btn-hero-ghost:hover { color: var(--green); }
+
+/* Stat pills row */
+.hero-stats {
+  display: flex; gap: 0;
+  border: 1.5px solid var(--cream-border); border-radius: 12px;
+  background: var(--cream-card); overflow: hidden;
+  box-shadow: var(--card-shadow);
+}
+.hero-stat {
+  flex: 1; padding: 18px 22px;
+  border-right: 1.5px solid var(--cream-border);
+}
+.hero-stat:last-child { border-right: none; }
+.hero-stat-num {
+  font-family: var(--font-display); font-size: 1.8rem; color: var(--ink); line-height: 1; display: block;
+  margin-bottom: 5px;
+}
+.hero-stat-label {
+  font-family: var(--font-mono); font-size: 10px; color: var(--ink-faint);
+  text-transform: uppercase; letter-spacing: 0.07em;
+}
+
+/* RIGHT col — family illustration */
+.hero-right {
+  position: relative;
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.hero-illustration-wrap {
+  position: relative; width: 100%; max-width: 700px;
+}
+.hero-illustration-img {
+  width: 100%; height: auto;
+  border-radius: 24px;
+  display: block;
+  animation: floatUp 6s ease-in-out infinite;
+}
+@keyframes floatUp {
+  0%, 100% { transform: translateY(0px); }
+  50%       { transform: translateY(-10px); }
+}
+/* Subtle glow beneath the illustration */
+.hero-illustration-glow {
+  position: absolute; bottom: -20px; left: 10%; right: 10%; height: 40px;
+  background: radial-gradient(ellipse at center, rgba(42,92,66,0.18) 0%, transparent 70%);
+  filter: blur(8px); pointer-events: none;
+}
+
+@media (max-width: 1024px) { .hero-inner { grid-template-columns: 1fr; gap: 48px; } .hero-illustration-wrap { max-width: 600px; margin: 0 auto; } }
+@media (max-width: 600px) { .hero { padding: 90px 24px 60px; } .hero-stats { flex-direction: column; } .hero-stat { border-right: none; border-bottom: 1.5px solid var(--cream-border); } .hero-stat:last-child { border-bottom: none; } .hero-illustration-img { border-radius: 16px; } }
+
+/* ============================================================
+   ANALYSIS STRIP — horizontal row between hero and trust strip
+   ============================================================ */
+.analysis-strip {
+  background: var(--white);
+  border-top: 1.5px solid var(--cream-border);
+  border-bottom: 1.5px solid var(--cream-border);
+  padding: 0 48px;
+}
+.analysis-strip-inner {
+  max-width: 1240px; margin: 0 auto;
+  display: grid; grid-template-columns: repeat(5, 1fr);
+}
+.analysis-strip-item {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 28px 24px;
+  border-right: 1.5px solid var(--cream-border);
+  position: relative;
+  opacity: 0; transform: translateY(10px);
+  animation: stripRise 0.5s var(--ease) forwards;
+  animation-delay: calc(var(--d, 0) * 80ms + 200ms);
+}
+@keyframes stripRise { to { opacity: 1; transform: translateY(0); } }
+.analysis-strip-item:last-child { border-right: none; }
+.analysis-strip-check {
+  width: 24px; height: 24px; border-radius: 7px; flex-shrink: 0;
+  background: var(--green); display: flex; align-items: center; justify-content: center;
+  color: var(--white); font-size: 11px; font-weight: 700; margin-bottom: 4px;
+}
+.analysis-strip-name {
+  font-size: 0.9rem; font-weight: 700; color: var(--ink); line-height: 1.25;
+}
+.analysis-strip-sub {
+  font-size: 0.78rem; color: var(--ink-faint); line-height: 1.45;
+}
+/* verdict pill at the end */
+.analysis-strip-verdict {
+  grid-column: 1 / -1;
+  border-top: 1.5px solid var(--cream-border);
+  padding: 18px 24px;
+  display: flex; align-items: center; gap: 14px;
+  background: var(--green-pale);
+}
+.analysis-strip-verdict-icon {
+  width: 28px; height: 28px; border-radius: 8px;
+  background: var(--green); display: flex; align-items: center; justify-content: center;
+  color: var(--white); font-size: 13px; flex-shrink: 0;
+}
+.analysis-strip-verdict p {
+  font-size: 0.875rem; color: var(--ink-soft); font-weight: 500; line-height: 1.5;
+}
+.analysis-strip-verdict strong { color: var(--green); }
+
+@media (max-width: 900px) {
+  .analysis-strip { padding: 0 24px; }
+  .analysis-strip-inner { grid-template-columns: repeat(3, 1fr); }
+  .analysis-strip-item:nth-child(3) { border-right: none; }
+  .analysis-strip-item:nth-child(4), .analysis-strip-item:nth-child(5) { border-top: 1.5px solid var(--cream-border); }
+  .analysis-strip-verdict { grid-column: 1 / -1; }
+}
+@media (max-width: 560px) {
+  .analysis-strip-inner { grid-template-columns: 1fr 1fr; }
+  .analysis-strip-item:nth-child(2n) { border-right: none; }
+  .analysis-strip-item:nth-child(n+3) { border-top: 1.5px solid var(--cream-border); }
+}
+
+@keyframes livePulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+/* ============================================================
+   HOW IT WORKS — 3-col strip, clearly separated from analysis
+   ============================================================ */
+.trust-strip {
+  background: var(--cream);
+  padding: 72px 48px;
+}
+.trust-strip-eyebrow {
+  max-width: 1240px; margin: 0 auto 36px;
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--green);
+  display: flex; align-items: center; gap: 10px;
+}
+.trust-strip-eyebrow::before { content: ''; width: 20px; height: 1.5px; background: var(--green); }
+.trust-strip-inner {
+  max-width: 1240px; margin: 0 auto;
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+.trust-item {
+  padding: 32px 28px;
+  border: 1.5px solid var(--cream-border);
+  border-radius: 16px;
+  background: var(--white);
+  display: flex; align-items: flex-start; gap: 18px;
+  box-shadow: 3px 3px 0 var(--cream-border);
+  transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease), border-color 0.2s;
+}
+.trust-item:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 5px 5px 0 rgba(42,92,66,0.18);
+  border-color: var(--green-mid);
+}
+.trust-icon {
+  width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0;
+  border: 1.5px solid var(--cream-border);
+  background: var(--cream); display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+}
+.trust-item h3 { font-size: 0.96rem; font-weight: 700; margin-bottom: 6px; }
+.trust-item p { font-size: 0.85rem; color: var(--ink-faint); line-height: 1.6; }
+@media (max-width: 768px) {
+  .trust-strip { padding: 56px 24px; }
+  .trust-strip-inner { grid-template-columns: 1fr; gap: 14px; }
+}
+
+/* ============================================================
+   CALCULATOR
+   ============================================================ */
+.calculator {
+  padding: 100px 48px;
+  background: var(--cream);
+  position: relative;
+}
+.calculator::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  background-image:
+    linear-gradient(var(--cream-border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--cream-border) 1px, transparent 1px);
+  background-size: 60px 60px; opacity: 0.2; pointer-events: none;
+}
+.calc-inner { max-width: 820px; margin: 0 auto; position: relative; z-index: 1; }
+.calc-header { margin-bottom: 56px; }
+.calc-eyebrow {
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--green); margin-bottom: 14px;
+  display: flex; align-items: center; gap: 10px;
+}
+.calc-eyebrow::before { content: ''; width: 20px; height: 1.5px; background: var(--green); }
+.calc-title {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.5vw, 3rem);
+  font-weight: 400; line-height: 1.1; letter-spacing: -0.02em; margin-bottom: 12px;
+}
+.calc-title em { font-style: italic; color: var(--green); }
+.calc-sub { font-size: 0.96rem; color: var(--ink-faint); max-width: 480px; line-height: 1.65; }
+
+/* Step progress */
+.wizard-progress {
+  margin-bottom: 52px; position: sticky; top: 68px; z-index: 20;
+  background: var(--cream); padding: 16px 0;
+}
+.progress-track {
+  display: flex; gap: 0; position: relative;
+}
+.progress-step {
+  flex: 1; display: flex; flex-direction: column; gap: 8px;
+  padding-right: 16px; position: relative;
+}
+.progress-step:last-child { padding-right: 0; }
+.progress-bar {
+  height: 3px; background: var(--cream-border); border-radius: 3px; overflow: hidden;
+}
+.progress-fill { height: 100%; width: 0%; background: var(--green); border-radius: 3px; transition: width 0.5s var(--ease); }
+.progress-step.done .progress-fill { width: 100%; }
+.progress-step.active .progress-fill { width: 100%; background: var(--green); }
+.progress-label {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--cream-border);
+  transition: color 0.2s;
+}
+.progress-step.active .progress-label { color: var(--green); }
+.progress-step.done .progress-label { color: var(--ink-faint); }
+
+/* Slides */
+.wizard-slides { overflow: hidden; position: relative; }
+.wizard-slide { display: none; opacity: 0; transform: translateX(32px); transition: opacity 0.38s var(--ease), transform 0.38s var(--ease); }
+.wizard-slide.active { display: block; opacity: 1; transform: translateX(0); }
+.wizard-slide.slide-out-left { display: block; opacity: 0; transform: translateX(-32px); pointer-events: none; position: absolute; top: 0; left: 0; width: 100%; }
+
+/* Step shell */
+.step-header { margin-bottom: 40px; }
+.step-overline { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 10px; }
+.step-title { font-family: var(--font-display); font-size: clamp(1.6rem, 2.8vw, 2.2rem); font-weight: 400; line-height: 1.12; letter-spacing: -0.01em; margin-bottom: 6px; }
+.step-title em { font-style: italic; color: var(--green); }
+.step-hint { font-size: 0.9rem; color: var(--ink-faint); }
+
+/* Field */
+.field-block { margin-bottom: 36px; }
+.field-label { display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 14px; color: var(--ink); letter-spacing: 0.01em; }
+.field-hint-text { font-weight: 400; color: var(--ink-faint); font-size: 0.82rem; }
+
+/* Choice cards */
+.choice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); gap: 10px; }
+.choice-card {
+  position: relative; display: flex; align-items: center; gap: 13px;
+  padding: 15px 17px; border: 1.5px solid var(--cream-border); border-radius: 12px;
+  background: var(--cream-card); text-align: left;
+  box-shadow: 2px 2px 0 rgba(0,0,0,0.04);
+  transition: border-color 0.16s, background 0.16s, box-shadow 0.16s, transform 0.16s;
+}
+.choice-card:hover { border-color: var(--green-mid); transform: translate(-1px,-1px); box-shadow: 3px 3px 0 rgba(42,92,66,0.15); }
+.choice-card.selected { border-color: var(--green); background: var(--green-pale); box-shadow: 2px 2px 0 rgba(42,92,66,0.25); }
+.choice-marker {
+  width: 17px; height: 17px; flex-shrink: 0;
+  border: 1.5px solid var(--cream-border); border-radius: 50%; position: relative;
+  transition: border-color 0.15s, background 0.15s;
+}
+.choice-card.selected .choice-marker { border-color: var(--green); background: var(--green); }
+.choice-card.selected .choice-marker::after {
+  content: ''; position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 8'%3E%3Cpath d='M1 4l3 3 5-6' stroke='white' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center/10px no-repeat;
+  animation: markerPop 0.22s var(--ease);
+}
+.choice-card[data-multi="true"] .choice-marker { border-radius: 4px; }
+@keyframes markerPop { from { transform: scale(0); } to { transform: scale(1); } }
+.choice-label { font-size: 0.9rem; font-weight: 600; }
+.choice-icon { font-size: 1.1rem; line-height: 1; flex-shrink: 0; }
+
+/* Pills */
+.pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill {
+  padding: 10px 18px; border-radius: 100px;
+  border: 1.5px solid var(--cream-border); background: var(--cream-card);
+  font-size: 0.875rem; font-weight: 500; color: var(--ink-soft);
+  transition: border-color 0.15s, background 0.15s, color 0.15s, transform 0.15s;
+}
+.pill:hover { border-color: var(--green-mid); color: var(--green); transform: translateY(-1px); }
+.pill.selected { border-color: var(--green); background: var(--green); color: var(--white); }
+
+/* Slider */
+.slider-wrap { padding: 2px 0; }
+.slider-readout {
+  font-family: var(--font-display); font-size: 2.4rem; color: var(--green);
+  margin-bottom: 22px; line-height: 1; letter-spacing: -0.02em;
+}
+.slider-readout small { font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-faint); font-weight: 400; margin-left: 8px; vertical-align: middle; }
+input[type="range"] {
+  width: 100%; -webkit-appearance: none; appearance: none;
+  height: 4px; background: var(--cream-border); border-radius: 4px; outline: none; border: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--green); cursor: pointer; border: 2px solid var(--white);
+  box-shadow: 0 0 0 1.5px var(--green), 2px 2px 6px rgba(0,0,0,0.15);
+  transition: transform 0.15s;
+}
+input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+input[type="range"]::-moz-range-thumb {
+  width: 20px; height: 20px; border: 2px solid var(--white); border-radius: 50%;
+  background: var(--green); cursor: pointer; box-shadow: 0 0 0 1.5px var(--green);
+}
+.slider-scale { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 10px; color: var(--ink-faint); margin-top: 8px; letter-spacing: 0.04em; }
+
+/* Stepper */
+.stepper-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.stepper-btn {
+  width: 54px; height: 54px; border: 1.5px solid var(--cream-border); border-radius: 10px;
+  background: var(--cream-card); font-family: var(--font-mono); font-size: 1rem; font-weight: 500;
+  display: flex; align-items: center; justify-content: center; color: var(--ink-soft);
+  transition: border-color 0.15s, background 0.15s, color 0.15s, transform 0.15s;
+}
+.stepper-btn:hover { border-color: var(--green-mid); color: var(--green); transform: translateY(-1px); }
+.stepper-btn.selected { border-color: var(--green); background: var(--green); color: var(--white); box-shadow: 2px 2px 0 rgba(42,92,66,0.25); }
+
+/* Step nav */
+.step-nav {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-top: 36px; margin-top: 36px;
+  border-top: 1.5px solid var(--cream-border);
+  flex-wrap: wrap; gap: 14px;
+}
+.step-nav-left { display: flex; align-items: center; gap: 16px; }
+.step-validation { font-size: 0.82rem; color: var(--ink-faint); }
+.step-validation.error { color: #C0392B; }
+
+.btn-next, .btn-primary {
+  display: inline-flex; align-items: center; gap: 10px;
+  background: var(--green); color: var(--white);
+  font-weight: 700; font-size: 0.94rem; padding: 14px 28px;
+  border-radius: 10px; border: 1.5px solid var(--ink);
+  box-shadow: var(--card-shadow);
+  letter-spacing: -0.01em;
+  transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease);
+}
+.btn-next:hover, .btn-primary:hover { transform: translate(-2px,-2px); box-shadow: var(--card-shadow-lg); }
+.btn-next:active, .btn-primary:active { transform: translate(1px,1px); box-shadow: 1px 1px 0 var(--ink); }
+.btn-next:disabled, .btn-primary:disabled { opacity: 0.4; pointer-events: none; }
+
+.btn-back, .btn-ghost {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 0.875rem; font-weight: 500; padding: 12px 18px;
+  border-radius: 8px; border: 1.5px solid var(--cream-border);
+  background: var(--cream-card); color: var(--ink-soft);
+  transition: border-color 0.15s, color 0.15s;
+}
+.btn-back:hover, .btn-ghost:hover { border-color: var(--ink-soft); color: var(--ink); }
+
+@media (max-width: 600px) {
+  .calculator { padding: 60px 24px; }
+  .choice-grid { grid-template-columns: 1fr 1fr; }
+  .step-nav { flex-direction: column; align-items: stretch; }
+  .btn-next, .btn-primary { justify-content: center; }
+}
+
+/* ============================================================
+   PROCESSING
+   ============================================================ */
+.processing-strip {
+  display: flex; align-items: center; justify-content: center; gap: 28px;
+  max-height: 0; overflow: hidden; opacity: 0;
+  background: var(--white);
+  border-top: 1.5px solid var(--cream-border);
+  transition: max-height 0.45s var(--ease), opacity 0.35s, padding 0.45s var(--ease);
+}
+.processing-strip.active { max-height: 200px; opacity: 1; padding: 56px 48px; }
+.process-loader {
+  display: flex; gap: 6px; align-items: center;
+}
+.process-dot {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--green);
+  animation: dotBounce 1.2s ease-in-out infinite;
+}
+.process-dot:nth-child(2) { animation-delay: 0.15s; }
+.process-dot:nth-child(3) { animation-delay: 0.3s; }
+@keyframes dotBounce { 0%,80%,100%{transform:scale(0.7);opacity:0.4} 40%{transform:scale(1.1);opacity:1} }
+.processing-label { font-family: var(--font-mono); font-size: 0.9rem; color: var(--ink-soft); letter-spacing: 0.02em; }
+
+/* ============================================================
+   RESULTS
+   ============================================================ */
+.results {
+  padding: 100px 48px;
+  max-height: 0; overflow: hidden; opacity: 0;
+  background: var(--white);
+  border-top: 1.5px solid var(--cream-border);
+  transition: max-height 0.7s var(--ease), opacity 0.6s;
+}
+.results.active { max-height: 5000px; opacity: 1; }
+.results-inner { max-width: 1240px; margin: 0 auto; }
+.results-header { margin-bottom: 56px; }
+.results-eyebrow {
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--green); margin-bottom: 14px;
+  display: flex; align-items: center; gap: 10px;
+}
+.results-eyebrow::before { content: ''; width: 20px; height: 1.5px; background: var(--green); }
+.results-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 3.8vw, 3.2rem);
+  font-weight: 400; line-height: 1.08; letter-spacing: -0.02em; margin-bottom: 14px;
+}
+.results-title em { font-style: italic; color: var(--green); }
+.results-sub { color: var(--ink-faint); font-size: 1rem; max-width: 600px; line-height: 1.65; }
+
+.results-grid { display: grid; grid-template-columns: 460px 1fr; gap: 56px; align-items: start; margin-bottom: 40px; }
+
+/* Pie chart */
+.chart-col { display: flex; flex-direction: column; align-items: center; }
+.pie-stage { position: relative; width: 100%; max-width: 420px; aspect-ratio: 1; }
+.pie-svg { width: 100%; height: 100%; overflow: visible; }
+.pie-center {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  pointer-events: none; text-align: center;
+}
+.pie-center-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
+.pie-center-value { font-family: var(--font-display); font-size: 1.9rem; color: var(--ink); line-height: 1; transition: opacity 0.2s; }
+.pie-hint { font-family: var(--font-mono); font-size: 10px; color: var(--ink-faint); margin-top: 18px; letter-spacing: 0.04em; }
+.pie-slice { cursor: pointer; transform-origin: 210px 210px; transition: transform 0.28s var(--ease), filter 0.28s, opacity 0.28s; }
+.pie-slice.dimmed { opacity: 0.2; }
+.pie-slice.hovered { filter: drop-shadow(0 4px 16px rgba(42,92,66,0.35)); }
+.pie-pct { font-family: var(--font-mono); font-weight: 500; fill: var(--white); pointer-events: none; }
+.pie-slice { animation: sliceIn 0.65s var(--ease) backwards; }
+@keyframes sliceIn { from { opacity: 0; transform: scale(0.6) rotate(-30deg); } to { opacity: 1; transform: none; } }
+
+/* Legend */
+.legend-col { display: flex; flex-direction: column; gap: 7px; }
+.legend-row {
+  display: flex; align-items: center; gap: 14px; padding: 14px 16px;
+  border-radius: 10px; border: 1.5px solid transparent; cursor: pointer;
+  background: var(--cream); transition: background 0.15s, border-color 0.15s, transform 0.15s;
+}
+.legend-row:hover, .legend-row.hovered { background: var(--cream-card); border-color: var(--cream-border); transform: translateX(4px); }
+.legend-swatch { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+.legend-name { flex: 1; font-size: 0.9rem; font-weight: 600; }
+.legend-pct { font-family: var(--font-mono); font-size: 0.9rem; font-weight: 500; min-width: 40px; text-align: right; }
+
+/* Detail panel */
+.detail-panel {
+  border: 1.5px solid var(--cream-border); border-radius: 14px; padding: 26px 28px;
+  background: var(--cream); min-height: 90px; display: flex; align-items: center;
+  transition: border-color 0.2s;
+}
+.detail-empty { color: var(--ink-faint); font-size: 0.9rem; line-height: 1.6; }
+.detail-content { width: 100%; }
+.detail-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.detail-swatch { width: 10px; height: 10px; border-radius: 3px; }
+.detail-title { font-weight: 700; font-size: 1rem; }
+.detail-pct { font-family: var(--font-mono); color: var(--green); margin-left: auto; font-size: 1.05rem; font-weight: 500; }
+.detail-reason { color: var(--ink-soft); font-size: 0.9rem; line-height: 1.65; }
+
+.results-foot {
+  display: flex; justify-content: center; align-items: center;
+  padding-top: 32px; border-top: 1.5px solid var(--cream-border);
+  flex-wrap: wrap; gap: 16px;
+}
+@media (max-width: 880px) { .results { padding: 60px 24px; } .results-grid { grid-template-columns: 1fr; gap: 32px; } .pie-stage { max-width: 320px; margin: 0 auto; } }
+
+/* ============================================================
+   INSURANCE TICKER — infinite horizontal marquee
+   ============================================================ */
+.ticker-section {
+  background: var(--ink);
+  border-top: 1.5px solid rgba(255,255,255,0.08);
+  overflow: hidden;
+  padding: 0;
+  user-select: none;
+}
+.ticker-label-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 28px 48px 0;
+  max-width: 100%;
+}
+.ticker-eyebrow {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em;
+  text-transform: uppercase; color: rgba(255,255,255,0.35);
+  display: flex; align-items: center; gap: 10px;
+}
+.ticker-eyebrow::before { content:''; width:16px; height:1px; background:rgba(255,255,255,0.25); }
+.ticker-count {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em;
+  color: rgba(255,255,255,0.25); text-transform: uppercase;
+}
+
+/* The scrolling track */
+.ticker-track-wrap {
+  position: relative;
+  padding: 24px 0 32px;
+  /* fade edges */
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, black 8%, black 92%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, black 8%, black 92%, transparent 100%);
+}
+.ticker-track {
+  display: flex; gap: 16px;
+  width: max-content;
+  animation: tickerScroll 28s linear infinite;
+  will-change: transform;
+}
+.ticker-track:hover { animation-play-state: paused; }
+@keyframes tickerScroll {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+.ticker-card {
+  display: flex; align-items: center; gap: 14px;
+  padding: 18px 28px;
+  border-radius: 100px;
+  border: 1.5px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.04);
+  backdrop-filter: blur(4px);
+  white-space: nowrap; cursor: default;
+  transition: background 0.25s, border-color 0.25s, transform 0.25s var(--ease);
+}
+.ticker-card:hover {
+  background: rgba(255,255,255,0.1);
+  border-color: rgba(255,255,255,0.25);
+  transform: translateY(-3px);
+}
+/* Color accent dot per category */
+.ticker-dot {
+  width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0;
+  box-shadow: 0 0 6px currentColor;
+}
+.ticker-name {
+  font-family: var(--font-body); font-size: 0.96rem; font-weight: 600;
+  color: rgba(255,255,255,0.88); letter-spacing: -0.01em;
+}
+.ticker-arrow {
+  font-family: var(--font-mono); font-size: 11px;
+  color: rgba(255,255,255,0.3); margin-left: 4px;
+}
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+.site-footer {
+  border-top: 1.5px solid var(--cream-border);
+  background: var(--ink);
+  color: rgba(255,255,255,0.85);
+  padding: 56px 48px 36px;
+}
+.footer-inner { max-width: 1240px; margin: 0 auto; }
+.footer-top {
+  display: grid; grid-template-columns: 1fr auto;
+  gap: 48px; margin-bottom: 48px; padding-bottom: 40px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  align-items: start;
+}
+.footer-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.footer-logo { width: 32px; height: 32px; background: var(--green); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+.footer-wordmark { font-family: var(--font-mono); font-size: 13px; font-weight: 500; color: var(--white); }
+.footer-desc { font-size: 0.875rem; color: rgba(255,255,255,0.45); line-height: 1.65; max-width: 360px; }
+.footer-nav { display: flex; flex-direction: column; gap: 12px; align-items: flex-end; }
+.footer-nav a { font-size: 0.875rem; color: rgba(255,255,255,0.55); transition: color 0.15s; }
+.footer-nav a:hover { color: var(--white); }
+.footer-bottom {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 16px;
+  font-family: var(--font-mono); font-size: 10px; color: rgba(255,255,255,0.28);
+  letter-spacing: 0.04em;
+}
+.footer-disclaimer { max-width: 560px; line-height: 1.6; }
+@media (max-width: 768px) { .site-footer { padding: 40px 24px 24px; } .footer-top { grid-template-columns: 1fr; } .footer-nav { align-items: flex-start; } }
+
+/* ============================================================
+   SCROLL REVEAL
+   ============================================================ */
+.reveal { opacity: 0; transform: translateY(20px); transition: opacity 0.65s var(--ease), transform 0.65s var(--ease); }
+.reveal.visible { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<header class="nav" id="nav">
+  <div class="nav-inner">
+    <a href="#top" class="nav-brand">
+      <div class="nav-logo-mark">⛨</div>
+      <span class="nav-wordmark">Coverage Map</span>
+      <span class="nav-divider"></span>
+      <span class="nav-tagline">Insurance Allocation</span>
+    </a>
+    <nav class="nav-links">
+      <a href="#calculator">Protection Score</a>
+      <a href="#results" id="navResultsLink" style="opacity:0.35;pointer-events:none">Your Allocation</a>
+    </nav>
+    <a href="#calculator" class="nav-cta">
+      Get my score
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M10 5l3 3-3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ======================================================
+       HERO
+  ====================================================== -->
+  <section class="hero">
+    <div class="hero-inner">
+
+      <!-- LEFT -->
+      <div class="hero-copy">
+        <div class="hero-kicker">
+          <span class="hero-kicker-line"></span>
+          90-second protection diagnostic
+        </div>
+        <h1 class="hero-h1">
+          Are you actually<br><em>protected?</em>
+        </h1>
+        <p class="hero-sub">Most people buy insurance backwards — whatever an agent is selling this month, not what their life actually exposes them to. We run the calculation the other way around.</p>
+        <div class="hero-actions">
+          <a href="#calculator" class="btn-hero-primary" id="startBtn">
+            Check My Protection Score
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M10 5l3 3-3 3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <a href="#how-it-works" class="btn-hero-ghost">How it works ↓</a>
+        </div>
+        <div class="hero-stats">
+          <div class="hero-stat">
+            <span class="hero-stat-num">8</span>
+            <span class="hero-stat-label">Questions</span>
+          </div>
+          <div class="hero-stat">
+            <span class="hero-stat-num">~2 min</span>
+            <span class="hero-stat-label">Time required</span>
+          </div>
+          <div class="hero-stat">
+            <span class="hero-stat-num">7</span>
+            <span class="hero-stat-label">Cover categories</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT — family illustration -->
+      <div class="hero-right">
+        <div class="hero-illustration-wrap">
+          <img
+            src="family-illustration.png"
+            alt="A happy family — parents, children, and grandparents — all covered by insurance"
+            class="hero-illustration-img"
+            loading="eager"
+            decoding="async"
+          />
+          <div class="hero-illustration-glow" aria-hidden="true"></div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ======================================================
+       ANALYSIS STRIP — what we analyse, horizontal
+  ====================================================== -->
+  <div class="analysis-strip" id="how-it-works">
+    <div class="analysis-strip-inner">
+      <div class="analysis-strip-item" style="--d:0">
+        <div class="analysis-strip-check">✓</div>
+        <span class="analysis-strip-name">Income &amp; Liabilities</span>
+        <span class="analysis-strip-sub">Annual earnings + outstanding loans</span>
+      </div>
+      <div class="analysis-strip-item" style="--d:1">
+        <div class="analysis-strip-check">✓</div>
+        <span class="analysis-strip-name">Life Stage &amp; Dependents</span>
+        <span class="analysis-strip-sub">Age band + household structure</span>
+      </div>
+      <div class="analysis-strip-item" style="--d:2">
+        <div class="analysis-strip-check">✓</div>
+        <span class="analysis-strip-name">Asset Portfolio</span>
+        <span class="analysis-strip-sub">Property, vehicles, business</span>
+      </div>
+      <div class="analysis-strip-item" style="--d:3">
+        <div class="analysis-strip-check">✓</div>
+        <span class="analysis-strip-name">Lifestyle &amp; Risk Exposure</span>
+        <span class="analysis-strip-sub">Travel, commute, occupation</span>
+      </div>
+      <div class="analysis-strip-item" style="--d:4">
+        <div class="analysis-strip-check">✓</div>
+        <span class="analysis-strip-name">Existing Coverage Gaps</span>
+        <span class="analysis-strip-sub">What you hold vs. what you need</span>
+      </div>
+      <div class="analysis-strip-verdict">
+        <div class="analysis-strip-verdict-icon">→</div>
+        <p><strong>Personalised allocation output:</strong> A weighted split across 7 insurance categories, with plain-language reasoning for every number in your personal mix.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================
+       HOW IT WORKS STRIP
+  ====================================================== -->
+  <div class="trust-strip">
+    <div class="trust-strip-eyebrow">How it works</div>
+    <div class="trust-strip-inner">
+      <div class="trust-item reveal">
+        <div class="trust-icon">📋</div>
+        <div>
+          <h3>Tell us about your life</h3>
+          <p>Age, income, family, assets, and loans. Eight questions in roughly two minutes.</p>
+        </div>
+      </div>
+      <div class="trust-item reveal">
+        <div class="trust-icon">⚡</div>
+        <div>
+          <h3>We map your risk profile</h3>
+          <p>Our engine weighs your inputs against actuarial exposure patterns specific to India.</p>
+        </div>
+      </div>
+      <div class="trust-item reveal">
+        <div class="trust-icon">📊</div>
+        <div>
+          <h3>Get your allocation breakdown</h3>
+          <p>See exactly how to split your premium budget, with reasoning for every figure.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================
+       CALCULATOR
+  ====================================================== -->
+  <section class="calculator" id="calculator">
+    <div class="calc-inner">
+      <div class="calc-header reveal">
+        <div class="calc-eyebrow">Protection Score Calculator</div>
+        <h2 class="calc-title">Tell us about<br><em>your situation.</em></h2>
+        <p class="calc-sub">Four steps. Nothing is sent anywhere — all calculations run locally in your browser.</p>
+      </div>
+
+      <!-- Progress -->
+      <div class="wizard-progress" id="wizardProgress">
+        <div class="progress-track" id="progressTrack"></div>
+      </div>
+
+      <!-- SLIDES -->
+      <div class="wizard-slides" id="wizardSlides">
+
+        <!-- STEP 1 -->
+        <div class="wizard-slide active" data-step="0">
+          <div class="step-header">
+            <p class="step-overline">Step 1 of 4</p>
+            <h3 class="step-title">About <em>you</em></h3>
+            <p class="step-hint">Help us understand your life stage and household.</p>
+          </div>
+
+          <div class="field-block">
+            <label class="field-label">Age</label>
+            <div class="choice-grid" data-field="age">
+              <button type="button" class="choice-card" data-value="18-25"><span class="choice-marker"></span><span class="choice-icon">🌱</span><span class="choice-label">18 – 25</span></button>
+              <button type="button" class="choice-card" data-value="26-35"><span class="choice-marker"></span><span class="choice-icon">🚀</span><span class="choice-label">26 – 35</span></button>
+              <button type="button" class="choice-card" data-value="36-45"><span class="choice-marker"></span><span class="choice-icon">🏔️</span><span class="choice-label">36 – 45</span></button>
+              <button type="button" class="choice-card" data-value="45+"><span class="choice-marker"></span><span class="choice-icon">🪵</span><span class="choice-label">45+</span></button>
+            </div>
+          </div>
+
+          <div class="field-block">
+            <label class="field-label">Household shape</label>
+            <div class="choice-grid" data-field="marital">
+              <button type="button" class="choice-card" data-value="single"><span class="choice-marker"></span><span class="choice-icon">👤</span><span class="choice-label">Single</span></button>
+              <button type="button" class="choice-card" data-value="married"><span class="choice-marker"></span><span class="choice-icon">👥</span><span class="choice-label">Married</span></button>
+              <button type="button" class="choice-card" data-value="married_kids"><span class="choice-marker"></span><span class="choice-icon">👨‍👩‍👧</span><span class="choice-label">Married with kids</span></button>
+            </div>
+          </div>
+
+          <div class="field-block">
+            <label class="field-label">Dependents on your income</label>
+            <div class="stepper-row" data-field="dependents">
+              <button type="button" class="stepper-btn" data-value="0">0</button>
+              <button type="button" class="stepper-btn" data-value="1">1</button>
+              <button type="button" class="stepper-btn" data-value="2">2</button>
+              <button type="button" class="stepper-btn" data-value="3">3</button>
+              <button type="button" class="stepper-btn" data-value="4+">4+</button>
+            </div>
+          </div>
+
+          <div class="step-nav">
+            <span class="step-validation" id="val0">Age, household, and dependents are required.</span>
+            <button class="btn-next" data-next="1">
+              Continue
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M10 5l3 3-3 3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- STEP 2 -->
+        <div class="wizard-slide" data-step="1">
+          <div class="step-header">
+            <p class="step-overline">Step 2 of 4</p>
+            <h3 class="step-title">Financial <em>picture</em></h3>
+            <p class="step-hint">Income and outstanding loans shape your risk exposure significantly.</p>
+          </div>
+
+          <div class="field-block">
+            <label class="field-label">Annual income</label>
+            <div class="slider-wrap">
+              <div class="slider-readout" id="incomeReadout"></div>
+              <input type="range" id="incomeSlider" min="300000" max="20000000" step="50000" value="1200000">
+              <div class="slider-scale"><span>₹3L</span><span>₹2Cr+</span></div>
+            </div>
+          </div>
+
+          <div class="field-block">
+            <label class="field-label">Outstanding loans <span class="field-hint-text">(select all that apply)</span></label>
+            <div class="choice-grid" data-field="loans" data-multi="true" data-exclusive="none">
+              <button type="button" class="choice-card" data-multi="true" data-value="home"><span class="choice-marker"></span><span class="choice-icon">🏠</span><span class="choice-label">Home Loan</span></button>
+              <button type="button" class="choice-card" data-multi="true" data-value="car"><span class="choice-marker"></span><span class="choice-icon">🚗</span><span class="choice-label">Car Loan</span></button>
+              <button type="button" class="choice-card" data-multi="true" data-value="education"><span class="choice-marker"></span><span class="choice-icon">🎓</span><span class="choice-label">Education Loan</span></button>
+              <button type="button" class="choice-card" data-multi="true" data-value="business"><span class="choice-marker"></span><span class="choice-icon">💼</span><span class="choice-label">Business Loan</span></button>
+              <button type="button" class="choice-card" data-multi="true" data-value="none"><span class="choice-marker"></span><span class="choice-icon">—</span><span class="choice-label">None</span></button>
+            </div>
+          </div>
+
+          <div class="step-nav">
+            <button class="btn-back" data-prev="0">← Back</button>
+            <button class="btn-next" data-next="2">
+              Continue
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M10 5l3 3-3 3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- STEP 3 -->
+        <div class="wizard-slide" data-step="2">
+          <div class="step-header">
+            <p class="step-overline">Step 3 of 4</p>
+            <h3 class="step-title">Coverage <em>&amp; assets</em></h3>
+            <p class="step-hint">What you already own tells us where to fill the gaps.</p>
+          </div>
+
+          <div class="field-block">
+            <label class="field-label">Insurance you already hold <span class="field-hint-text">(select all that apply)</span></label>
+            <div class="choice-grid" data-field="existingInsurance" data-multi="true" data-exclusive="none">
+              <button type="button" class="choice-card" data-multi="true" data-value="health"><span class="choice-marker"></span><span class="choice-icon">🩺</span><span class="choice-label">Health</span></button>
+              <button type="button" class="choice-card" data-multi="true" data-value="life"><span class="choice-marker"></span><span class="choice-icon">🛟</span><span class="choice-label">Life</span></button>
+              <button type="button" class="choice-card" data-multi="true" data-value="car"><span class="choice-marker"></span><span class="choice-icon">🚗</span><span class="choice-label">Car</span></button>
+              <button type="button" class="choice-card" data-multi="true" data-value="bike"><span class="choice-marker"></span><span class="choice-icon">🏍️</span><span class="choice-label">Bike</span></button>
+              <button type="button" class="choice-card" data-multi="true" data-value="travel"><span class="choice-marker"></span><span class="choice-icon">🧳</span><span class="choice-label">Travel</span></button>
+              <button type="button" class="choice-card" data-multi="true" data-value="none"><span class="choice-marker"></span><span class="choice-icon">—</span><span class="choice-label">None yet</span></button>
+            </div>
+          </div>
+
+          <div class="field-block">
+            <label class="field-label">What you own <span class="field-hint-text">(select all that apply)</span></label>
+            <div class="choice-grid" data-field="owns" data-multi="true">
+              <button type="button" class="choice-card" data-multi="true" data-value="house"><span class="choice-marker"></span><span class="choice-icon">🏠</span><span class="choice-label">House</span></button>
+              <button type="button" class="choice-card" data-multi="true" data-value="car"><span class="choice-marker"></span><span class="choice-icon">🚗</span><span class="choice-label">Car</span></button>
+              <button type="button" class="choice-card" data-multi="true" data-value="bike"><span class="choice-marker"></span><span class="choice-icon">🏍️</span><span class="choice-label">Bike</span></button>
+              <button type="button" class="choice-card" data-multi="true" data-value="shop"><span class="choice-marker"></span><span class="choice-icon">🏪</span><span class="choice-label">Shop</span></button>
+              <button type="button" class="choice-card" data-multi="true" data-value="business"><span class="choice-marker"></span><span class="choice-icon">💼</span><span class="choice-label">Business</span></button>
+            </div>
+          </div>
+
+          <div class="step-nav">
+            <button class="btn-back" data-prev="1">← Back</button>
+            <button class="btn-next" data-next="3">
+              Continue
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M10 5l3 3-3 3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- STEP 4 -->
+        <div class="wizard-slide" data-step="3">
+          <div class="step-header">
+            <p class="step-overline">Step 4 of 4</p>
+            <h3 class="step-title">Your <em>lifestyle</em></h3>
+            <p class="step-hint">Day-to-day habits change your risk profile more than most people realise.</p>
+          </div>
+
+          <div class="field-block">
+            <label class="field-label">How would you describe it? <span class="field-hint-text">(select all that apply)</span></label>
+            <div class="pill-row" data-field="lifestyle">
+              <button type="button" class="pill" data-value="traveller">Frequent Traveller</button>
+              <button type="button" class="pill" data-value="commute">Daily Commute</button>
+              <button type="button" class="pill" data-value="business_owner">Business Owner</button>
+              <button type="button" class="pill" data-value="working_pro">Working Professional</button>
+              <button type="button" class="pill" data-value="self_employed">Self-employed</button>
+              <button type="button" class="pill" data-value="student">Student</button>
+              <button type="button" class="pill" data-value="retired">Retired</button>
+            </div>
+          </div>
+
+          <div class="step-nav">
+            <div class="step-nav-left">
+              <button class="btn-back" data-prev="2">← Back</button>
+              <span class="step-validation" style="font-size:0.82rem;color:var(--ink-faint)">Optional — skip or add a tag.</span>
+            </div>
+            <button class="btn-primary" id="calcSubmitBtn">
+              Calculate My Allocation
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M10 5l3 3-3 3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- PROCESSING -->
+  <section class="processing-strip" id="processingStrip">
+    <div class="process-loader">
+      <div class="process-dot"></div>
+      <div class="process-dot"></div>
+      <div class="process-dot"></div>
+    </div>
+    <p class="processing-label" id="processingLabel">Reading your risk profile…</p>
+  </section>
+
+  <!-- ======================================================
+       RESULTS
+  ====================================================== -->
+  <section class="results" id="results">
+    <div class="results-inner">
+      <div class="results-header">
+        <div class="results-eyebrow">Your protection score</div>
+        <h2 class="results-title">Here's how to split your <em>premium budget.</em></h2>
+        <p class="results-sub" id="resultsSub">Based on what you told us, here's a sensible weighting across categories. Hover or tap any slice to see the reasoning.</p>
+      </div>
+
+      <div class="results-grid">
+        <div class="chart-col">
+          <div class="pie-stage" id="pieStage">
+            <svg id="pieSvg" viewBox="0 0 420 420" class="pie-svg"></svg>
+            <div class="pie-center">
+              <span class="pie-center-label" id="pieCenterLabel">Your Mix</span>
+              <span class="pie-center-value" id="pieCenterValue">—</span>
+            </div>
+          </div>
+          <p class="pie-hint">Hover a slice · tap on mobile</p>
+        </div>
+        <div class="legend-col" id="legendCol"></div>
+      </div>
+
+      <div class="detail-panel" id="detailPanel">
+        <p class="detail-empty">Hover any segment of the chart, or any row in the legend, to see the reasoning behind that allocation.</p>
+      </div>
+
+      <div class="results-foot">
+        <button class="btn-ghost" id="restartBtn">← Edit my answers</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================
+       INSURANCE TICKER — sliding categories
+  ====================================================== -->
+  <div class="ticker-section" aria-label="Insurance categories we cover">
+    <div class="ticker-label-bar">
+      <span class="ticker-eyebrow">Coverage categories</span>
+      <span class="ticker-count">7 types · hover to pause</span>
+    </div>
+    <div class="ticker-track-wrap">
+      <div class="ticker-track" id="tickerTrack">
+        <!-- First set -->
+        <div class="ticker-card">
+          <span class="ticker-dot" style="color:#2A5C42;background:#2A5C42"></span>
+          <span class="ticker-name">Health Insurance</span>
+          <span class="ticker-arrow">↗</span>
+        </div>
+        <div class="ticker-card">
+          <span class="ticker-dot" style="color:#C0392B;background:#C0392B"></span>
+          <span class="ticker-name">Life Insurance</span>
+          <span class="ticker-arrow">↗</span>
+        </div>
+        <div class="ticker-card">
+          <span class="ticker-dot" style="color:#B87828;background:#B87828"></span>
+          <span class="ticker-name">Car Insurance</span>
+          <span class="ticker-arrow">↗</span>
+        </div>
+        <div class="ticker-card">
+          <span class="ticker-dot" style="color:#3A7A5A;background:#3A7A5A"></span>
+          <span class="ticker-name">Personal Accident Insurance</span>
+          <span class="ticker-arrow">↗</span>
+        </div>
+        <div class="ticker-card">
+          <span class="ticker-dot" style="color:#7B5EA7;background:#7B5EA7"></span>
+          <span class="ticker-name">Home &amp; Shop Insurance</span>
+          <span class="ticker-arrow">↗</span>
+        </div>
+        <div class="ticker-card">
+          <span class="ticker-dot" style="color:#4A7FB5;background:#4A7FB5"></span>
+          <span class="ticker-name">Two-Wheeler Insurance</span>
+          <span class="ticker-arrow">↗</span>
+        </div>
+        <div class="ticker-card">
+          <span class="ticker-dot" style="color:#A67C52;background:#A67C52"></span>
+          <span class="ticker-name">Travel Insurance</span>
+          <span class="ticker-arrow">↗</span>
+        </div>
+        <!-- Duplicated set for seamless loop -->
+        <div class="ticker-card">
+          <span class="ticker-dot" style="color:#2A5C42;background:#2A5C42"></span>
+          <span class="ticker-name">Health Insurance</span>
+          <span class="ticker-arrow">↗</span>
+        </div>
+        <div class="ticker-card">
+          <span class="ticker-dot" style="color:#C0392B;background:#C0392B"></span>
+          <span class="ticker-name">Life Insurance</span>
+          <span class="ticker-arrow">↗</span>
+        </div>
+        <div class="ticker-card">
+          <span class="ticker-dot" style="color:#B87828;background:#B87828"></span>
+          <span class="ticker-name">Car Insurance</span>
+          <span class="ticker-arrow">↗</span>
+        </div>
+        <div class="ticker-card">
+          <span class="ticker-dot" style="color:#3A7A5A;background:#3A7A5A"></span>
+          <span class="ticker-name">Personal Accident Insurance</span>
+          <span class="ticker-arrow">↗</span>
+        </div>
+        <div class="ticker-card">
+          <span class="ticker-dot" style="color:#7B5EA7;background:#7B5EA7"></span>
+          <span class="ticker-name">Home &amp; Shop Insurance</span>
+          <span class="ticker-arrow">↗</span>
+        </div>
+        <div class="ticker-card">
+          <span class="ticker-dot" style="color:#4A7FB5;background:#4A7FB5"></span>
+          <span class="ticker-name">Two-Wheeler Insurance</span>
+          <span class="ticker-arrow">↗</span>
+        </div>
+        <div class="ticker-card">
+          <span class="ticker-dot" style="color:#A67C52;background:#A67C52"></span>
+          <span class="ticker-name">Travel Insurance</span>
+          <span class="ticker-arrow">↗</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-top">
+        <div>
+          <div class="footer-brand">
+            <div class="footer-logo">⛨</div>
+            <span class="footer-wordmark">Coverage Map</span>
+          </div>
+          <p class="footer-desc">An educational insurance allocation tool for India. Not financial or insurance advice — always speak with a licensed advisor before purchasing any policy.</p>
+        </div>
+        <nav class="footer-nav">
+          <a href="#calculator">Protection Score</a>
+          <a href="#how-it-works">How it works</a>
+          <a href="#results">Your Allocation</a>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <p class="footer-disclaimer">All calculations run locally in your browser. No personal data is collected or transmitted. © 2025 Coverage Map.</p>
+        <span>Educational use only</span>
+      </div>
+    </div>
+  </footer>
+
+</main>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---- STATE ---- */
+  const state = {
+    age: null, marital: null, income: 1200000,
+    dependents: null, existingInsurance: [], owns: [], lifestyle: [], loans: []
+  };
+  const CATEGORIES = {
+    health:     { label: 'Health Insurance',            color: '#2A5C42' },
+    car:        { label: 'Car Insurance',                color: '#B87828' },
+    twoWheeler: { label: 'Two-Wheeler Insurance',        color: '#4A7FB5' },
+    life:       { label: 'Life Insurance',               color: '#C0392B' },
+    home:       { label: 'Home & Shop Insurance',        color: '#7B5EA7' },
+    travel:     { label: 'Travel Insurance',             color: '#A67C52' },
+    accident:   { label: 'Personal Accident Insurance',  color: '#3A7A5A' }
+  };
+  const $ = (s, r=document) => r.querySelector(s);
+  const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+
+  /* ---- NAV SCROLL ---- */
+  window.addEventListener('scroll', () => {
+    $('#nav').classList.toggle('scrolled', window.scrollY > 20);
+  }, { passive: true });
+
+  /* ---- SCROLL REVEAL ---- */
+  const ro = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); ro.unobserve(e.target); } });
+  }, { threshold: 0.12 });
+  $$('.reveal').forEach(el => ro.observe(el));
+
+  /* ---- WIZARD STEPS ---- */
+  const STEPS = ['About You', 'Finances', 'Assets', 'Lifestyle'];
+  let currentStep = 0;
+
+  const track = $('#progressTrack');
+  STEPS.forEach((label, i) => {
+    const s = document.createElement('div');
+    s.className = 'progress-step' + (i === 0 ? ' active' : '');
+    s.dataset.step = i;
+    s.innerHTML = `<div class="progress-bar"><div class="progress-fill"></div></div><span class="progress-label">${label}</span>`;
+    track.appendChild(s);
+  });
+
+  function updateProgress(step) {
+    $$('.progress-step').forEach((el, i) => {
+      el.classList.remove('active','done');
+      if (i < step) el.classList.add('done');
+      else if (i === step) el.classList.add('active');
+    });
+  }
+
+  function goTo(step) {
+    const from = currentStep;
+    const slides = $$('.wizard-slide');
+    slides[from].classList.add('slide-out-left');
+    slides[from].classList.remove('active');
+    setTimeout(() => {
+      slides[from].classList.remove('slide-out-left');
+      slides[step].classList.add('active');
+    }, 380);
+    currentStep = step;
+    updateProgress(step);
+    window.scrollTo({ top: $('#calculator').offsetTop - 80, behavior: 'smooth' });
+  }
+
+  /* ---- INTERACTIONS ---- */
+  $$('.choice-grid').forEach(grid => {
+    const field = grid.dataset.field;
+    const isMulti = grid.dataset.multi === 'true';
+    const exclusive = grid.dataset.exclusive;
+    grid.querySelectorAll('.choice-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const val = card.dataset.value;
+        if (!isMulti) {
+          grid.querySelectorAll('.choice-card').forEach(c => c.classList.remove('selected'));
+          card.classList.add('selected');
+          state[field] = val;
+        } else {
+          const arr = state[field];
+          if (exclusive && val === exclusive) {
+            grid.querySelectorAll('.choice-card').forEach(c => c.classList.remove('selected'));
+            card.classList.add('selected');
+            state[field] = [val];
+          } else {
+            const exclCard = grid.querySelector(`[data-value="${exclusive}"]`);
+            if (exclCard) { exclCard.classList.remove('selected'); const ix = arr.indexOf(exclusive); if (ix>-1) arr.splice(ix,1); }
+            if (card.classList.contains('selected')) { card.classList.remove('selected'); const i=arr.indexOf(val); if(i>-1)arr.splice(i,1); }
+            else { card.classList.add('selected'); arr.push(val); }
+          }
+        }
+      });
+    });
+  });
+
+  $$('.stepper-row').forEach(row => {
+    const field = row.dataset.field;
+    row.querySelectorAll('.stepper-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        row.querySelectorAll('.stepper-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        state[field] = btn.dataset.value;
+      });
+    });
+  });
+
+  $$('.pill-row').forEach(row => {
+    const field = row.dataset.field;
+    row.querySelectorAll('.pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        const val = pill.dataset.value;
+        const arr = state[field];
+        if (pill.classList.contains('selected')) { pill.classList.remove('selected'); const i=arr.indexOf(val); if(i>-1)arr.splice(i,1); }
+        else { pill.classList.add('selected'); arr.push(val); }
+      });
+    });
+  });
+
+  /* Slider */
+  const slider = $('#incomeSlider');
+  function updateSlider() {
+    const v = parseInt(slider.value);
+    state.income = v;
+    $('#incomeReadout').innerHTML = formatINR(v) + '<small>per year</small>';
+    const pct = (v-parseInt(slider.min))/(parseInt(slider.max)-parseInt(slider.min));
+    slider.style.background = `linear-gradient(to right, var(--green) ${pct*100}%, var(--cream-border) ${pct*100}%)`;
+  }
+  slider.addEventListener('input', updateSlider);
+  updateSlider();
+
+  /* Next / Back */
+  $$('.btn-next').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const nextStep = parseInt(btn.dataset.next);
+      if (nextStep === 1 && (!state.age || !state.marital || state.dependents === null)) {
+        const v = $('#val0'); v.classList.add('error'); setTimeout(() => v.classList.remove('error'), 2500); return;
+      }
+      goTo(nextStep);
+    });
+  });
+  $$('.btn-back').forEach(btn => btn.addEventListener('click', () => goTo(parseInt(btn.dataset.prev))));
+
+  /* Submit */
+  $('#calcSubmitBtn').addEventListener('click', () => {
+    const strip = $('#processingStrip');
+    const msgs = ['Reading your risk profile…','Mapping your exposure…','Weighing your assets…','Building your allocation…'];
+    let mi = 0;
+    strip.classList.add('active');
+    const ticker = setInterval(() => { mi=(mi+1)%msgs.length; $('#processingLabel').textContent=msgs[mi]; }, 700);
+    setTimeout(() => {
+      clearInterval(ticker);
+      strip.classList.remove('active');
+      const alloc = computeAllocation(state);
+      renderResults(alloc);
+      $('#results').classList.add('active');
+      const nl = $('#navResultsLink'); nl.style.opacity='1'; nl.style.pointerEvents='auto';
+      setTimeout(() => $('#results').scrollIntoView({ behavior:'smooth', block:'start' }), 200);
+    }, 2800);
+  });
+
+  $('#restartBtn').addEventListener('click', () => {
+    Object.assign(state, { age:null, marital:null, income:1200000, dependents:null, existingInsurance:[], owns:[], lifestyle:[], loans:[] });
+    $$('.choice-card.selected,.stepper-btn.selected,.pill.selected').forEach(el => el.classList.remove('selected'));
+    slider.value = 1200000; updateSlider();
+    $('#results').classList.remove('active');
+    goTo(0);
+    setTimeout(() => $('#calculator').scrollIntoView({ behavior:'smooth', block:'start' }), 200);
+  });
+
+  /* ---- ALLOCATION ENGINE ---- */
+  function computeAllocation(s) {
+    const w={health:0,car:0,twoWheeler:0,life:0,home:0,travel:0,accident:0};
+    const r={health:[],car:[],twoWheeler:[],life:[],home:[],travel:[],accident:[]};
+    const add=(cat,pts,reason)=>{w[cat]+=pts;if(reason)r[cat].push(reason);};
+    add('health',25,'Health cover is the universal first line — medical inflation in India runs at 14–18% per year.');
+    add('life',10,'A baseline for every earning adult.');
+    add('accident',5,'Personal accident cover is cheap and fills the gap between health and life.');
+    if(s.age==='18-25'){add('health',5,'Young age means lower premiums — the best time to lock in health cover.');add('accident',5,'Young adults have higher accident rates but often underestimate this.');}
+    if(s.age==='26-35'){add('life',8,'Peak earning and family-formation years — life cover becomes critical.');add('health',5,'Build the habit now before premiums climb with age.');}
+    if(s.age==='36-45'){add('health',8,'Health risks rise sharply in this decade; higher sum-insured matters.');add('life',10,'Dependents are typically at their most reliant stage.');}
+    if(s.age==='45+'){add('health',12,'Critical illness and top-up covers deserve serious attention at this stage.');add('life',5,'Cover dwindles as you approach the finish line of obligations.');}
+    if(s.marital==='married'||s.marital==='married_kids'){add('life',10,'A spouse depends on your income; a term plan is non-negotiable.');add('health',5,'Family floater plans extend cover to dependents efficiently.');}
+    if(s.marital==='married_kids')add('life',8,'Children extend dependency by 15–20 years; your cover must match that horizon.');
+    const deps=parseInt(s.dependents);if(!isNaN(deps))add('life',deps*3,`${deps} dependent(s) mean your income-replacement need is proportionally higher.`);
+    if(s.income>=5000000){add('life',10,'High earners have a larger income-replacement obligation — term cover should reflect that.');add('health',5,'A super top-up at this income level is often cost-effective.');}
+    if(s.income<600000)add('health',3,'Lower income means a large medical bill is a bigger relative shock.');
+    if(s.loans.includes('home')){add('life',12,'A home loan must be cleared if you die — term cover equal to the outstanding principal is standard practice.');add('home',8,'Home insurance on a mortgaged property covers the lender\'s interest as well as yours.');}
+    if(s.loans.includes('car'))add('car',5,'An outstanding car loan means the lender has an interest in comprehensive cover.');
+    if(s.loans.includes('education'))add('life',5,'Education loans co-signed by parents create a liability that follows the family.');
+    if(s.loans.includes('business')){add('accident',5,'A business loan creates personal liability — key-person accident cover is worth considering.');add('life',8,'Business debt often has personal guarantees; life cover is a prudent offset.');}
+    if(s.existingInsurance.includes('health')){w.health=Math.max(5,w.health-15);r.health.push('You already hold health cover — we have reduced this line, but a top-up or critical illness rider may still be worth exploring.');}
+    if(s.existingInsurance.includes('life')){w.life=Math.max(3,w.life-15);r.life.push('Life cover is in place — we have reduced this allocation. Check that your sum assured keeps pace with your income and obligations.');}
+    if(s.existingInsurance.includes('car')){w.car=Math.max(2,w.car-8);r.car.push('Car insurance held — statutory cover is in place.');}
+    if(s.existingInsurance.includes('bike')){w.twoWheeler=Math.max(2,w.twoWheeler-8);r.twoWheeler.push('Two-wheeler cover held — statutory cover is in place.');}
+    if(s.existingInsurance.includes('travel')){w.travel=Math.max(1,w.travel-6);r.travel.push('Travel insurance held — reduced this line.');}
+    if(s.owns.includes('house'))add('home',12,'Property is typically your largest single asset — fire, flood, and structure cover protects it.');
+    if(s.owns.includes('shop')){add('home',8,'Commercial premises carry liability and stock risks that residential cover misses.');}
+    if(s.owns.includes('car'))add('car',15,'Car ownership makes comprehensive motor cover essential — third-party alone leaves you exposed.');
+    if(s.owns.includes('bike'))add('twoWheeler',12,'Two-wheelers have the highest accident-frequency of any vehicle category in India.');
+    if(s.owns.includes('business')){add('home',6,'Business assets need cover beyond standard home insurance.');add('accident',5,'Business ownership increases personal liability exposure.');}
+    if(s.lifestyle.includes('traveller'))add('travel',15,'Frequent travel — especially international — makes travel insurance cost-effective and medically critical.');
+    if(s.lifestyle.includes('commute'))add('accident',5,'Daily road exposure is the single biggest driver of accident claims.');
+    if(s.lifestyle.includes('business_owner')||s.lifestyle.includes('self_employed'))add('accident',5,'No employer disability cover to fall back on if you can\'t work.');
+    if(s.lifestyle.includes('working_pro'))add('accident',2,'A salaried role usually has some employer cover, but rarely enough.');
+    if(s.owns.includes('bike'))add('accident',3,'Two-wheeler riders face materially higher injury severity in accidents.');
+    let total=Object.values(w).reduce((a,b)=>a+b,0);
+    if(total===0){Object.keys(w).forEach(k=>w[k]=1);total=Object.keys(w).length;}
+    else{Object.keys(w).forEach(k=>{if(w[k]===0)w[k]=total*0.02;});total=Object.values(w).reduce((a,b)=>a+b,0);}
+    const pct={};Object.keys(w).forEach(k=>{pct[k]=(w[k]/total)*100;});
+    const rounded=roundToHundred(pct);
+    return Object.keys(CATEGORIES).sort((a,b)=>rounded[b]-rounded[a]).map(key=>({key,label:CATEGORIES[key].label,color:CATEGORIES[key].color,pct:rounded[key],reasons:r[key].length?r[key]:['A modest baseline allocation — not a priority from what you told us, but worth keeping a small line for.']}));
+  }
+
+  function roundToHundred(pctObj){
+    const keys=Object.keys(pctObj),floors={};let used=0;const rem=[];
+    keys.forEach(k=>{const f=Math.floor(pctObj[k]);floors[k]=f;used+=f;rem.push([k,pctObj[k]-f]);});
+    let remaining=100-used;rem.sort((a,b)=>b[1]-a[1]);
+    for(let i=0;i<remaining;i++)floors[rem[i%rem.length][0]]+=1;
+    return floors;
+  }
+
+  function formatINR(n){
+    if(n>=10000000)return '₹'+(n/10000000).toFixed(2).replace(/\.00$/,'')+'Cr';
+    if(n>=100000)return '₹'+(n/100000).toFixed(2).replace(/\.00$/,'')+'L';
+    return '₹'+n.toLocaleString('en-IN');
+  }
+
+  /* ---- RESULTS ---- */
+  let lastAllocation = null;
+  function renderResults(alloc){
+    lastAllocation = alloc;
+    $('#resultsSub').textContent = buildSummary(alloc, state);
+    $('#pieCenterValue').textContent = `${alloc.filter(a=>a.pct>=5).length} priorities`;
+    drawPie(alloc); drawLegend(alloc); clearDetail();
+  }
+
+  function buildSummary(alloc, s){
+    const top=alloc[0];
+    const dep=s.dependents&&s.dependents!=='0'?`${s.dependents} dependent${s.dependents!=='1'?'s':''}`:'no dependents yet';
+    return `With ${dep} and an annual income around ${formatINR(s.income)}, ${top.label.toLowerCase()} is your largest priority at ${top.pct}%. Hover or tap any slice to read the reasoning.`;
+  }
+
+  function polar(cx,cy,r,deg){const a=(deg-90)*Math.PI/180;return{x:cx+r*Math.cos(a),y:cy+r*Math.sin(a)};}
+  function arc(cx,cy,r,s,e){const p1=polar(cx,cy,r,e),p2=polar(cx,cy,r,s),la=e-s<=180?0:1;return `M${cx} ${cy} L${p1.x} ${p1.y} A${r} ${r} 0 ${la} 0 ${p2.x} ${p2.y}Z`;}
+
+  function drawPie(alloc){
+    const svg=$('#pieSvg');svg.innerHTML='';
+    const cx=210,cy=210,r=195,lr=135;let angle=0;
+    alloc.forEach((seg,i)=>{
+      const sweep=(seg.pct/100)*360,start=angle,end=angle+sweep,mid=start+sweep/2;
+      const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+      g.setAttribute('class','pie-slice');g.style.animationDelay=(i*0.06)+'s';g.dataset.key=seg.key;
+      const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+      path.setAttribute('d',arc(cx,cy,r,start,end));
+      path.setAttribute('fill',seg.color);path.setAttribute('stroke','#F0EDE3');path.setAttribute('stroke-width','2');
+      g.appendChild(path);
+      if(seg.pct>=5){
+        const lp=polar(cx,cy,lr,mid);
+        const t=document.createElementNS('http://www.w3.org/2000/svg','text');
+        t.setAttribute('x',lp.x);t.setAttribute('y',lp.y);
+        t.setAttribute('text-anchor','middle');t.setAttribute('dominant-baseline','middle');
+        t.setAttribute('class','pie-pct');t.setAttribute('font-size','13');
+        t.textContent=seg.pct+'%';g.appendChild(t);
+      }
+      g.addEventListener('mouseenter',()=>focusSeg(seg.key));
+      g.addEventListener('mouseleave',()=>clearDetail());
+      g.addEventListener('click',()=>focusSeg(seg.key));
+      svg.appendChild(g);angle=end;
+    });
+    const hole=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    hole.setAttribute('cx',cx);hole.setAttribute('cy',cy);hole.setAttribute('r',88);
+    hole.setAttribute('fill','#FFFFFF');hole.setAttribute('pointer-events','none');
+    svg.appendChild(hole);
+  }
+
+  function drawLegend(alloc){
+    const col=$('#legendCol');col.innerHTML='';
+    alloc.forEach(seg=>{
+      const row=document.createElement('div');row.className='legend-row';row.dataset.key=seg.key;
+      row.innerHTML=`<span class="legend-swatch" style="background:${seg.color}"></span><span class="legend-name">${seg.label}</span><span class="legend-pct" style="color:${seg.color}">${seg.pct}%</span>`;
+      row.addEventListener('mouseenter',()=>focusSeg(seg.key));
+      row.addEventListener('mouseleave',()=>clearDetail());
+      row.addEventListener('click',()=>focusSeg(seg.key));
+      col.appendChild(row);
+    });
+  }
+
+  function focusSeg(key){
+    const seg=lastAllocation.find(a=>a.key===key);if(!seg)return;
+    $$('.pie-slice').forEach(g=>{g.classList.toggle('hovered',g.dataset.key===key);g.classList.toggle('dimmed',g.dataset.key!==key);});
+    $$('.legend-row').forEach(r=>r.classList.toggle('hovered',r.dataset.key===key));
+    $('#pieCenterLabel').textContent=seg.label;$('#pieCenterValue').textContent=seg.pct+'%';
+    $('#detailPanel').innerHTML=`<div class="detail-content"><div class="detail-head"><span class="detail-swatch" style="background:${seg.color}"></span><span class="detail-title">${seg.label}</span><span class="detail-pct">${seg.pct}%</span></div><p class="detail-reason">${seg.reasons.join(' ')}</p></div>`;
+  }
+
+  function clearDetail(){
+    $$('.pie-slice').forEach(g=>g.classList.remove('hovered','dimmed'));
+    $$('.legend-row').forEach(r=>r.classList.remove('hovered'));
+    if(lastAllocation){$('#pieCenterLabel').textContent='Your Mix';$('#pieCenterValue').textContent=`${lastAllocation.filter(a=>a.pct>=5).length} priorities`;}
+    $('#detailPanel').innerHTML=`<p class="detail-empty">Hover any segment of the chart, or any row in the legend, to see the reasoning behind that allocation.</p>`;
+  }
+
+})();
+</script>
+</body>
+</html>
